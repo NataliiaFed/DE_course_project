@@ -1,36 +1,26 @@
-# Фінальний проект
+# Final Project
 
+## General Information
 
-## Загальна інформація
+The final project can be completed in one of two ways:
+- Using AWS, specifically the S3, Glue, and Redshift services
+- Using PySpark locally
 
-Фінальний проєкт можна виконати одним із двох способів:
-- Використовуючи AWS, а саме сервіси S3, Glue та Redshift
-- Використовуючи Pyspark локально
+Regardless of which option you choose, the data workflow must be orchestrated using Apache Airflow.
 
-Незалежно який варіант Ви виберете, оркеструвати data workflow 
-потрібно за допомогою Apache Airflow
+**Important!!**
+The rest of the task description is written under the assumption that you chose the first approach (AWS). If you choose the second approach, you will need to adapt the task description yourself. In that case, instead of using the words "bucket" or "dataset," use the word "directory."
 
-**Важливо!!**
-Подальший опис завдання викладений з припущенням, що Ви вибрали
-перший підхід (AWS). Якщо Ви вибираєте другий підхід, то Вам 
-треба адаптувати опис завдання самому. Для цього замість "бакет" або "датасет"
-використовуйте слово "директорія".
+Of course, you can complete the task using both approaches. While this does not affect the score, it will help you better understand the differences between both approaches.
 
-Звичайно, Ви можете виконати завдання використовуючи обидва варіанти.
-Хоча на бал оцінки це не впливає, це допоможе краще відчути різницю 
-обох підходів.
+When using the PySpark option, make sure to do all of the work locally only! A similar task executed in the cloud would be almost indistinguishable from the one done locally (except for the DevOps part — deployment, permission management, etc.). However, using PySpark in the cloud can be expensive!
 
-При використанні варіанту з Pyspark обов'язково всю роботу виконуйте лише локально!
-Аналогічна задача, виконана в клауді, майже нічим не буде відрізнатися
-від виконаної локально (окрім, звісно, DevOps частини - деплой, менеджмент
-прав і т.п.). Проте використання Pyspark в клауді може виявитись дорогим!
+## Prerequisites
 
-## Передумови
-
-1. Файли з даними для виконання проєкту знаходяться в директорії `data`, приклади коду в папках `airflow`, `glue`, `spark_standalone`.
-2. Архітектура платформи доступна в файлі `DataPatforn.yml`. Необхідно виконати деплой через сервіс AWS CloudFormation:
+1. The data files for the project are located in the `data` directory, and example code is in the `airflow`, `glue`, and `spark_standalone` folders.
+2. The platform architecture is available in the `DataPlatform.yml` file. You need to deploy it using the AWS CloudFormation service:
 ```bash
-aws cloudformation create-stack \                                                           
+aws cloudformation create-stack \
   --stack-name <your_user>-data-platform \
   --template-url file://DataPlatform.yaml \
   --parameters \
@@ -43,131 +33,95 @@ aws cloudformation create-stack \
   --capabilities CAPABILITY_NAMED_IAM \
   --region us-east-1
 ```
-Моніторити деплой можете в [консолі AWS Cloudformation](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1)
-3. Після деплою перейдіть у вкладку `Resources` та знайдіть `DataLakeBucket`. Скопіюйте його назву та перемістіть дані в директорію `raw` цього бакету:
+You can monitor the deployment in the [AWS CloudFormation console](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1).
+3. After deployment, go to the `Resources` tab and find `DataLakeBucket`. Copy its name and move the data into the `raw` directory of that bucket:
 ```bash
 aws s3 cp --recursive data s3://<DataLakeBucketName>/raw
 ```
-4. В GlueETL потрібно виконати обробку `raw` даних в `bronze` та  `silver`
-5. В Redshift необхідно виконати роботу над заповненням `gold` датасету
-6. В реальному проекті файли знаходяться на зовнішньому джерелі і відбувається стадія ingestion. Для спрощення ми запустимо S3 Glue Data Crawler один раз, при заповненні `raw` даних:
+4. In Glue ETL, you need to process the `raw` data into `bronze` and `silver`.
+5. In Redshift, you need to work on populating the `gold` dataset.
+6. In a real project, files are stored on an external source and the ingestion stage occurs there. For simplicity, we will run the S3 Glue Data Crawler once, when the `raw` data is loaded:
 ```bash
 aws glue start-crawler --name <GlueCrawlerName>
 ```
-Після виконання (~5 хвилин) у вас мають зʼявитися таблиці в [Data Catalog](https://us-east-1.console.aws.amazon.com/glue/home?region=us-east-1#/v2/data-catalog/tables). Саме зчитуванням таблиць треба займатися в ETL
-7. Зайдіть в [Redshift Serverless](https://us-east-1.console.aws.amazon.com/redshiftv2/home?region=us-east-1#serverless-dashboard) та підключіться до БД з Data Catalog використовуючи пароль та користувача з п.2.
-8. DAG файли переміщувати треба в бакет для Airflow. Код синхронізується кожні 5 хвилин
+After it runs (about 5 minutes), tables should appear in the [Data Catalog](https://us-east-1.console.aws.amazon.com/glue/home?region=us-east-1#/v2/data-catalog/tables). The ETL process should read from those tables.
+7. Go to [Redshift Serverless](https://us-east-1.console.aws.amazon.com/redshiftv2/home?region=us-east-1#serverless-dashboard) and connect to the database in the Data Catalog using the username and password from step 2.
+8. DAG files must be moved to the Airflow bucket. The code synchronizes every 5 minutes.
 
-## Вимоги
+## Requirements
 
-5. Оркестрація Glue/Spark має віддбуватись Apache Airflow. Будь-яке переміщення чи трансформація даних має керуватись за допомогою Apache Airflow.
-6. Пул реквест має містити історію комітів згідно легенді проекта. якщо буде один коміт – буде **0 балів**
+5. Glue/Spark orchestration must be handled by Apache Airflow. Any movement or transformation of data must be managed through Apache Airflow.
+6. The pull request must contain a commit history that matches the project legend. If there is only one commit, it will result in **0 points**.
 
-## Легенда
+## Background / Story
 
-Ви працюєте в Data відділі компанії, що займається продажем побутової електроніки.
-Ваш відділ отримав завдання проаналізувати продажі за географічною
-локацією покупців (по штатах) та за віком.
-Для виконання цієї задачі вам вдалось домовитись про інтеграцію 2 джерел даних: `customers` та `sales`.
-Для цього вам потрібно розробити 2 пайплайни даних:
+You work in the Data department of a company that sells consumer electronics. Your team has been assigned the task of analyzing sales by customer geographic location (by state) and by age. To do this, you managed to integrate two data sources: `customers` and `sales`.
+For this, you need to develop two data pipelines:
 
 ## 1. `process_sales` pipeline
 
-Ви вирішили вставити дані з raw-бакета в `bronze` за допомогою читання
-файлу як зовнішньої таблиці  (schema-on-read), адже формат файлу `.csv`,
-і такий спосіб є найбезпечнішим. Схему ви вирішили накласти
-так, щоб будь-яке поле у файлі вважати STRING. В таблиці `sales` 
-в датасеті `bronze` всі поля теж STRING.
+You decide to load data from the raw bucket into `bronze` by reading the file as an external table (schema-on-read), because the file format is `.csv`, and this is the safest approach. You decide to apply a schema where every field in the file is treated as `STRING`. In the `sales` table in the `bronze` dataset, all fields are also `STRING`.
 
-Назви колонок в `bronze` ви вирішили залишити з файлу джерела
-для того, щоб полегшити пошук помилок, а саме:
-```
+You decide to keep the column names in `bronze` as they are in the source file to make it easier to locate errors, namely:
+``` 
 CustomerId, PurchaseDate, Product, Price
 ```
 
-При трансфері даних в `silver` ви помітили, що дані мають деякий "бруд"
-і вирішили їх почистити.
+When transferring the data to `silver`, you notice that the data contains some "dirty" values and decide to clean it.
 
-Схема в `silver` вже має ті типи, які зручні для дослідження даних.
-Колонки мають назви згідно правил, прийнятих в компанії, а саме:
+The schema in `silver` already contains the data types that are convenient for analysis. The columns should have names according to the company standards, namely:
 
 ```
 client_id, purchase_date, product_name, price
 ```
 
-Дані ви вирішили партиціонувати, так як даних багато і аналітикам
-потрібно робити виборки відштовхуючись від дати.
+You decide to partition the data because there is a lot of it and analysts need to run queries based on date.
 
-Дані вже приходять партиціоновані - окрема дата в окремій папці.
+The data already arrives partitioned — each date is stored in a separate folder.
 
 ## 2. `process_customers` pipeline
 
-Це джерело даних приходить дивним чином:
-постачальник даних не погодився класти дані за кожен день
-в окрему папку, натомість він кожен зливає весь дамп таблиці кожного дня.
-Тобто, кожен наступний день містить дані за всі попередні дні.
+This data source arrives in a strange way: the vendor does not agree to place the data for each day into a separate folder; instead, they send the full table dump every day. In other words, each subsequent day contains data for all previous days.
 
-Дані ви вирішуєте не партиціонувати, адже їх небагато.
+You decide not to partition this data because there is not much of it.
 
+You load the data into both the `bronze` and `silver` layers.
 
-Ви прокидуєте дані на рівні `bronze` та `silver`.
-
-В `silver` таблиця має наступні колонки:
-```
+In the `silver` table, the columns should be:
+``` 
 client_id, first_name, last_name, email, registration_date, state
 ```
 
-В `bronze` назви колонки лишаються оригінальні (такі, як в CSV файлі)
-
+In `bronze`, the column names remain as they were originally (the same as in the CSV file).
 
 ---------------------------------------------------------------------------
-Ви запускаєте обидва DAGи, всі дані трансферяться успішно.
+You run both DAGs, and all data transfers successfully.
 
-Аналітики аналізують дані в `silver` і помічають, що клієнти не заповнювали
-деякі дані, тому вони порожні. Найважливіще - це назви штатів, бо
-без них не можна робити аналітику по географічному розташуванню.
-А дані про вік покупців взагалі відсутні.
-Також, в планах компанії є впровадження нотифікацій покупців,
-а записи імен та прізвищ заповнення не всюди (користувачі мають звичку
-заповнювати або імʼя, або прізвище вибірково)
+Analysts review the data in `silver` and notice that some customers have blank fields. The most important missing values are the state names, because without them, it is impossible to do geographic analysis. Data about the customers' age is also missing altogether.
+Additionally, the company plans to introduce customer notifications, and some first and last names are incomplete (users tend to fill in either the first name or last name selectively).
 
-Щоб вирішити описані вище проблеми, ви домовляєтесь про інтеграцію
-третього джерела даних: `user_profiles`:
-
+To solve the issues above, you agree to integrate a third data source: `user_profiles`.
 
 ## 3. `process_user_profiles` pipeline
 
-Ці дані постачальник доставляє в форматі JSONLine. Ви будуєте пайплайн і
-трансферите їх до рівня `silver`. Дані мають ідеальну якість.
+This data is delivered in JSONLine format. You build a pipeline and transfer it to the `silver` layer. The data has ideal quality.
 
-Даний пайплайн запускається вручну, а не за розкладом.
+This pipeline runs manually, not on a schedule.
 
-Після того, як дані всі процесяться успішно, треба збагатити дані
-`customers` за допомогою даних з `user_profiles`.
+After all the data is processed successfully, you need to enrich the `customers` data using data from `user_profiles`.
 
 ## 4. `enrich_user_profiles` pipeline
 
-Це єдини пайплайн, який пише дані в рівень `gold`. 
-В датасеті `gold` має створюватись таблиця `user_profiles_enriched` 
-в результаті роботи цього пайплайну. Ця таблиця містить всі дані з таблиці 
-`silver.customers`, але мають бути заповненні всі імена, прізвища, штати
-даними з таблиці `silver.user_profiles`. Також додатково потрібно дадати
-всі поля, які є в `silver.user_profiles` та не вистачає в `silver.customers`
-(наприклад, `phone_number`). 
+This is the only pipeline that writes data to the `gold` layer. In the `gold` dataset, a table named `user_profiles_enriched` must be created as a result of this pipeline. This table contains all data from `silver.customers`, but all first names, last names, and states must be populated using data from `silver.user_profiles`. It should also include all fields that exist in `silver.user_profiles` and are missing from `silver.customers` (for example, `phone_number`).
 
-Цей пайплайн теж має запускатись вручну (не за розкладом)
+This pipeline also needs to be run manually (not on a schedule).
 
-За бажанням можна реалізувати, щоб 'process_user_profiles' при успішному 
-виконанні запускав 'enrich_user_profiles'
+Optionally, you can implement logic where `process_user_profiles` triggers `enrich_user_profiles` after a successful run.
 
+In the end, once all pipelines are built, try to answer the following analytical question:
 
-В решті-решт, коли всі пайплайни побудовані, спробуйте дати відповідь на 
-наступну аналітичну задачу:
+> In which state were the most televisions sold to customers aged 20 to 30 during the first decade of September?
 
-> В якому штаті було куплено найбільше телевізорів покупцями від 20 до 30 років за першу декаду вересня?
-
-
-## Нотатки та підказки
-1. Поцікавтесь, що робить вираз `MERGE` в SQL. Можливо, він стане у нагоді.
-2. В контексті виконання цього завдання ви маєте спробувати на практиці наступні 
-дата інженерні підходи роботи з даними, а саме: Data Cleansing, Data Wrangling та Data Enrichment
+## Notes and Hints
+1. Check what the `MERGE` expression does in SQL. It may come in handy.
+2. In the context of this task, you should try to apply the following data engineering approaches in practice: Data Cleansing, Data Wrangling, and Data Enrichment
