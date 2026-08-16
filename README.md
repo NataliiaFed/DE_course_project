@@ -2,6 +2,26 @@
 
 A modern data pipeline for a consumer electronics company, designed to ingest, clean, transform, and enrich data from multiple sources for analytics and reporting.
 
+```mermaid
+flowchart LR
+    A[customers.csv] --> S1[(S3 Raw)]
+    B[sales.csv] --> S1
+    C[user_profiles.jsonl] --> S1
+
+    S1 --> A1[Airflow Orchestration]
+    A1 --> G1[AWS Glue ETL]
+
+    G1 --> BZ[(Bronze)]
+    BZ --> AG[Data Quality & Cleaning]
+    AG --> SV[(Silver)]
+
+    SV --> EN[Enrichment Layer]
+    EN --> GD[(Gold / Redshift)]
+    GD --> AN[BI & Analytics]
+
+    U1[user_profiles] --> EN
+```
+
 ## Overview
 
 This project demonstrates a practical end-to-end data engineering workflow built on AWS services:
