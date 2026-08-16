@@ -1,57 +1,85 @@
-# Final Project
+# Data Platform Project
 
-## Project Description
+A modern data pipeline for a consumer electronics company, designed to ingest, clean, transform, and enrich data from multiple sources for analytics and reporting.
 
-This project implements a modern data pipeline for a company engaged in consumer electronics sales. The goal is to build a platform for integrating, cleaning, transforming, and enriching data from various sources for subsequent analytics. The project is built on AWS (S3, Glue, Redshift, Airflow).
+## Overview
 
-## Solution Architecture
+This project demonstrates a practical end-to-end data engineering workflow built on AWS services:
 
-- **S3** — storage for raw, bronze, and silver data
-- **Glue** — ETL data processing (raw → bronze → silver)
-- **Redshift** — storage and processing of analytical (gold) data
-- **Airflow** — orchestration of pipelines (DAGs)
+- **S3** for raw and processed data storage
+- **AWS Glue** for ETL processing
+- **Amazon Redshift** for analytical gold data
+- **Apache Airflow** for orchestration and scheduling
+
+The solution brings together customer, sales, and user profile data into a unified analytics layer for downstream business questions.
+
+## Architecture
+
+- **Raw layer** — original source files stored in S3
+- **Bronze layer** — minimally transformed data to preserve source fidelity
+- **Silver layer** — cleaned, typed, and standardized data for analytics
+- **Gold layer** — enriched analytical dataset ready for business consumption
 
 ## Data Sources
-- **customers** — CSV, daily dump (full dump for each day)
-- **sales** — CSV, partitioned by date
-- **user_profiles** — JSONLines, high quality data
 
-## Pipeline Structure (DAGs)
+- **customers** — daily CSV dump
+- **sales** — date-partitioned CSV files
+- **user_profiles** — JSON Lines data with high quality attributes
 
-1. **process_sales_pipeline** — ETL for sales (raw → bronze → silver, Glue)
-2. **process_customers_pipeline** — ETL for customers (raw → bronze → silver, Glue)
-3. **process_user_profiles_pipeline** — ETL for user_profiles (raw → silver, Glue)
-4. **enrich_user_profiles_pipeline** — enrichment of customers with user_profiles data, write to gold (Redshift)
+## ETL Pipelines
 
-### Why This DAG Structure?
-- **Modularity**: Each pipeline is responsible for a separate source/stage, which simplifies maintenance, debugging, and reuse.
-- **Flexibility**: Some pipelines (e.g., user_profiles, enrichment) are triggered manually, others run on schedule. This prevents blocking updates to one data source due to another.
-- **Transparency**: It's easy to track the status of each stage separately and quickly identify issues.
-- **Scalability**: When adding new sources, you only need to add a new DAG without modifying existing ones.
+1. **process_sales_pipeline** — sales data flow from raw to bronze to silver using Glue
+2. **process_customers_pipeline** — customer data flow from raw to bronze to silver using Glue
+3. **process_user_profiles_pipeline** — user profile data flow from raw to silver using Glue
+4. **enrich_user_profiles_pipeline** — enriches customer records with user profile data and writes the result to Redshift gold
 
-> Combining pipelines into fewer DAGs would complicate monitoring, reuse, and the flexibility of running individual stages.
+### Why this pipeline structure?
 
-## Table Structure
+- **Modularity**: each pipeline is scoped to a specific source or stage
+- **Flexibility**: some DAGs run on schedule, while others are triggered manually
+- **Transparency**: each stage can be monitored independently
+- **Scalability**: new data sources can be added without altering existing pipelines
 
-- **Bronze**: maximally similar to raw (original column names, all types are STRING). This simplifies auditing and error detection in raw data.
-- **Silver**: cleaned, normalized data with correct types, renamed columns, partitioning (for sales). This optimizes analytics and preparation for enrichment.
-- **Gold**: enriched data (user_profiles_enriched) — result of integrating customers and user_profiles, with full names, states, age, phone numbers, etc. Designed for analytics.
+> Keeping pipelines grouped into fewer DAGs would reduce observability, reuse, and flexibility for running individual stages.
 
-### Why This Approach?
-- **Bronze** — for transparency and reproducibility (raw → bronze — minimum transformations)
-- **Silver** — for analytics (clean, convenient for BI/SQL)
-- **Gold** — for business queries, enriched with all available attributes
+## Data Layer Design
+
+### Bronze
+- keeps raw structure and original column names
+- stores all values as `STRING` for traceability and auditability
+
+### Silver
+- cleanses and normalizes the data
+- fixes data types and renames fields to company conventions
+- partitions sales data by date for efficient analytics
+
+### Gold
+- contains enriched, business-ready records such as `user_profiles_enriched`
+- combines customer and user profile attributes like full names, states, age, and phone number
 
 ## Orchestration and Automation
-- All ETL and enrichment processes are managed through Apache Airflow (AWS MWAA)
-- DAGs use GlueJobOperator (for Glue) and RedshiftDataOperator (for Redshift)
-- Data automatically flows between layers (raw → bronze → silver → gold)
 
-## How to Deploy
-1. Deploy CloudFormation stack from assessment_work/DataPlatform.yml
-2. Upload data to S3 bucket (raw)
-3. Run Glue Crawler to create tables in Data Catalog
-4. Airflow DAGs automatically pick up new data and run ETL
+- All ETL and enrichment logic is managed through **Apache Airflow**
+- DAGs use **GlueJobOperator** for Glue jobs and **RedshiftDataOperator** for Redshift work
+- Data is automatically moved through the pipeline as new files arrive
+
+## Deployment
+
+1. Deploy the CloudFormation stack from `DataPlatform.yml`
+2. Upload the raw data to the S3 bucket
+3. Run the Glue Crawler to create tables in the Data Catalog
+4. Airflow DAGs pick up the new data and trigger the processing flow
+
+## Project Goals
+
+This project demonstrates:
+
+- data ingestion and organization
+- schema-on-read and schema enforcement
+- data cleansing and wrangling
+- enrichment with additional business attributes
+- analytics-ready output for BI and reporting
 
 ## Author
+
 - Nataliia Fedorets
